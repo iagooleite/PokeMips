@@ -17,7 +17,7 @@
 - Modos Jogador vs Jogador e Jogador vs IA.
 - 5 Pokémon para escolher: Pikachu, Eevee, Charmander, Squirtle e Bulbasaur.
 - Cada jogador começa com 100 de HP e 15 de PP.
-- 4 ações por turno:
+- 4 opções de ação por turno:
 
 | Opção | Ação | Efeito | Custo |
 |---|---|---|---|
