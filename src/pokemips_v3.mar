@@ -284,6 +284,7 @@ ia_escolhe_pokemon:
     syscall
     sw $a0, j2_especie
 
+# laco principal: desenha a arena e verifica se alguem chegou a 0 de HP
 loop_batalha:
     move $a0, $s0
     move $a1, $s1
@@ -1867,6 +1868,7 @@ dn_uni:
     addi $sp, $sp, 20
     jr $ra
 
+# volta os sprites pra posicao normal
 zera_offsets:
     sw $zero, off_j1_x
     sw $zero, off_j1_y
