@@ -105,7 +105,7 @@ As duas janelas precisam ficar abertas durante a execução. Na versão 4.6U ela
 
 ## Vídeo
 
-Demonstração (até 2 minutos): https://www.youtube.com/watch?v=5z9BZ_VZxwk
+Demonstração: https://www.youtube.com/watch?v=5z9BZ_VZxwk
 
 ## Participação dos integrantes
 
