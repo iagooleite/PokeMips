@@ -1,34 +1,26 @@
 .data
-
-    # Framebuffer do Bitmap Display: 128x128 pixels, 1 word (cor RGB) por pixel.
-    # Fica no inicio do .data (0x10010000), endereco base configurado no Bitmap Display.
+    # framebuffer 128x128 (1 word por pixel), base 0x10010000 no Bitmap Display
     tela: .space 65536
 
-    # PP de cada jogador (golpe 2 e defesa gastam 1 PP)
     j1_pp: .word 15
     j2_pp: .word 15
 
-    # 1 = jogador vs jogador, 2 = jogador vs IA
     modo_jogo: .word 1
 
-    # Pokemon de cada jogador (0 a 4, indice nos vetores vet_*)
     j1_especie: .word 0
     j2_especie: .word 0
 
-    # Acao escolhida no turno (1 a 4)
     escolha_j1: .word 0
     escolha_j2: .word 0
 
-    # Quantidade de Pokemon disponiveis
     num_pokemon: .word 5
 
-    # Deslocamento dos sprites usado na animacao de dano (tremida)
     off_j1_x: .word 0
     off_j1_y: .word 0
     off_j2_x: .word 0
     off_j2_y: .word 0
 
-    # Parametros das animacoes: HPs para redesenhar a arena, atacante, origem e alvo
+    # usados pelas animacoes
     anim_hp2: .word 0
     anim_hp1: .word 0
     anim_atk: .word 0
@@ -37,17 +29,14 @@
     anim_tx:  .word 0
     anim_ty:  .word 0
 
-    # Cor usada pelas rotinas de desenho de retangulo e texto
     cor_atual: .word 0
 
-    # Nomes dos Pokemon
     nome_pikachu:    .asciiz "PIKACHU"
     nome_eevee:      .asciiz "EEVEE"
     nome_charmander: .asciiz "CHARMANDER"
     nome_squirtle:   .asciiz "SQUIRTLE"
     nome_bulbasaur:  .asciiz "BULBASAUR"
 
-    # Nomes dos golpes
     g_choque:    .asciiz "CHOQUE TROVAO"
     g_cauda:     .asciiz "CAUDA DE FERRO"
     g_investida: .asciiz "INVESTIDA"
@@ -57,17 +46,14 @@
     g_jato:      .asciiz "JATO DE AGUA"
     g_chicote:   .asciiz "CHICOTE VINHA"
 
-    # Nomes das defesas
     d_protecao:  .asciiz "PROTECAO"
     d_areia:     .asciiz "ATAQUE AREIA"
     d_fumaca:    .asciiz "CORTINA FUMACA"
     d_recolher:  .asciiz "RECOLHER"
 
-    # Nomes dos itens
     i_oran:      .asciiz "FRUTA ORAN"
     i_pocao:     .asciiz "POCAO"
 
-    # Textos das telas, menus e mensagens
     txt_titulo:     .asciiz "POKEMIPS"
     txt_modo:       .asciiz "MODO DE JOGO:"
     txt_modo1:      .asciiz "1 - JOGADOR VS JOGADOR"
@@ -106,14 +92,13 @@
     txt_empate:     .asciiz "EMPATE! AMBOS CAIRAM!"
     txt_reiniciar:  .asciiz "> QUALQUER TECLA: JOGAR"
 
-    # Paleta de 13 cores usada pelos sprites (indice 0 = transparente)
+    # cores dos sprites (0 = transparente)
     paleta: .word 0x00000000, 0x00202020, 0x00FFFFFF, 0x00FFD84A
             .word 0x00E83A3A, 0x00B07840, 0x00F2DDB0, 0x00F59A3A
             .word 0x0066B3E8, 0x007A5230, 0x0070C8A8, 0x003E9A4E
             .word 0x00FFC830
 
-    # Fonte 3x5: 5 bytes por caractere, um por linha. Os bits 2, 1 e 0 de cada byte
-    # sao as colunas da esquerda, do meio e da direita. Ordem: 0-9, A-Z, - : ! / ( ) > . +
+    # fonte 3x5: 1 byte por linha, bits 2-1-0 = colunas. ordem: 0-9, A-Z, simbolos
     fonte:
         .byte 7,5,5,5,7
         .byte 2,6,2,2,7
@@ -161,7 +146,7 @@
         .byte 0,0,0,0,2
         .byte 0,2,7,2,0
 
-    # Sprites 16x16 dos Pokemon: 1 byte por pixel, com o indice da cor na paleta
+    # sprites 16x16, cada byte e um indice da paleta
     bmp_pikachu:
         .byte  1,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  1
         .byte  1,  1,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  1,  1
@@ -252,9 +237,7 @@
         .byte  0,  0,  1,  1,  1,  0,  0,  0,  0,  0,  1,  1,  1,  0,  0,  0
         .byte  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0
 
-    # Vetores paralelos indexados pelo Pokemon (0 a 4). Cada elemento e uma word,
-    # entao o endereco do elemento i e: base + i*4
-    # vet_anim1/vet_anim2: codigo da animacao do golpe 1 e do golpe 2 (ver anima_acao)
+    # vetores indexados pelo pokemon (0 a 4), acesso com indice*4
     vet_nome:   .word nome_pikachu, nome_eevee, nome_charmander, nome_squirtle, nome_bulbasaur
     vet_bitmap: .word bmp_pikachu, bmp_eevee, bmp_charmander, bmp_squirtle, bmp_bulbasaur
     vet_golpe1: .word g_choque, g_investida, g_arranhao, g_investida, g_investida
@@ -265,19 +248,12 @@
     vet_anim2:  .word 2, 4, 6, 7, 8
 
 .text
-
-# ============================================================
-# main: inicializa o jogo, escolhe o modo e os Pokemon.
-# Registradores de estado usados durante toda a batalha:
-#   $s0 = HP do J2      $s1 = HP do J1
-#   $s4 = J1 defendendo $s5 = J2 defendendo (1 = sim)
-#   $s6 = item do J1 disponivel  $s7 = item do J2 disponivel (1 = sim)
-# ============================================================
+# $s0 = HP J2, $s1 = HP J1, $s4/$s5 = defesa J1/J2, $s6/$s7 = item disponivel J1/J2
 main:
-    li $s0, 100    # HP inicial do J2
-    li $s1, 100    # HP inicial do J1
-    li $s6, 1    # item do J1 disponivel
-    li $s7, 1    # item do J2 disponivel
+    li $s0, 100
+    li $s1, 100
+    li $s6, 1
+    li $s7, 1
     li $t0, 15
     sw $t0, j1_pp
     sw $t0, j2_pp
@@ -286,7 +262,7 @@ main:
     jal desenha_tela_modo
     li $a0, 1
     li $a1, 2
-    jal le_opcao_mmio    # le o modo (1 ou 2)
+    jal le_opcao_mmio
     sw $v0, modo_jogo
 
     li $a0, 1
@@ -301,35 +277,27 @@ main:
     sw $v0, j2_especie
     j loop_batalha
 
-# No modo vs IA, o Pokemon do J2 e sorteado
 ia_escolhe_pokemon:
-    li $v0, 42    # syscall 42: inteiro aleatorio em [0, $a1)
+    li $v0, 42  # aleatorio entre 0 e $a1-1
     li $a0, 0
     lw $a1, num_pokemon
     syscall
     sw $a0, j2_especie
 
-# ============================================================
-# loop_batalha: laco principal. Desenha a arena e verifica se alguem chegou a 0 HP
-# ============================================================
 loop_batalha:
     move $a0, $s0
     move $a1, $s1
     jal desenha_arena
 
-    beq $s0, 0, check_empate_tela    # HP do J2 chegou a 0
-    beq $s1, 0, vitoria_j2    # HP do J1 chegou a 0
+    beq $s0, 0, check_empate_tela
+    beq $s1, 0, vitoria_j2
     j coleta_de_inputs
 
-# HP do J2 zerou: empate se o HP do J1 tambem zerou, senao J1 vence
 check_empate_tela:
     beq $s1, 0, tela_empate
     j vitoria_j1
 
-# ------------------------------------------------------------
-# Leitura das acoes. $t7 = codigo de erro exibido no menu
-# (0 = nenhum, 1 = sem PP, 2 = item ja usado, 3 = HP cheio)
-# ------------------------------------------------------------
+# $t7 = erro mostrado no menu (1 sem PP, 2 item usado, 3 HP cheio)
 coleta_de_inputs:
     li $t7, 0
 input_j1:
@@ -341,29 +309,26 @@ input_j1:
 
     li $a0, 1
     li $a1, 4
-    jal le_opcao_mmio    # le a acao (1 a 4)
+    jal le_opcao_mmio
     move $t8, $v0
     sw $t8, escolha_j1
 
-    beq $t8, 1, prepara_j2    # golpe 1 nao gasta PP
-    beq $t8, 4, check_item_j1    # item
-    j check_pp_j1    # golpe 2 ou defesa
+    beq $t8, 1, prepara_j2  # ataque 1 nao gasta PP
+    beq $t8, 4, check_item_j1
+    j check_pp_j1
 
-# Opcoes 2 e 3 gastam 1 PP; sem PP, volta ao menu com erro
 check_pp_j1:
     lw $t5, j1_pp
-    blez $t5, erro_pp_j1    # PP acabou
-    subi $t5, $t5, 1    # gasta 1 PP
+    blez $t5, erro_pp_j1  # sem PP
+    subi $t5, $t5, 1
     sw $t5, j1_pp
     j prepara_j2
 
-# Item so pode ser usado uma vez e com HP abaixo de 100
 check_item_j1:
-    beq $s6, 0, erro_item_j1    # item ja usado
-    beq $s1, 100, erro_hp_cheio_j1    # HP ja esta cheio
+    beq $s6, 0, erro_item_j1  # item ja usado
+    beq $s1, 100, erro_hp_cheio_j1  # HP cheio
     j prepara_j2
 
-# Erros do J1: guarda o codigo em $t7 e pede a acao de novo
 erro_pp_j1:
     li $t7, 1
     j input_j1
@@ -376,7 +341,6 @@ erro_hp_cheio_j1:
     li $t7, 3
     j input_j1
 
-# No modo vs IA, a acao do J2 e sorteada
 prepara_j2:
     lw $t0, modo_jogo
     beq $t0, 2, vez_da_ia
@@ -399,7 +363,6 @@ input_j2:
     beq $t9, 4, check_item_j2
     j check_pp_j2
 
-# Mesmas validacoes do J1, para o J2
 check_pp_j2:
     lw $t6, j2_pp
     blez $t6, erro_pp_j2
@@ -412,7 +375,6 @@ check_item_j2:
     beq $s0, 100, erro_hp_cheio_j2
     j fase_de_resolucao
 
-# Erros do J2
 erro_pp_j2:
     li $t7, 1
     j input_j2
@@ -425,14 +387,13 @@ erro_hp_cheio_j2:
     li $t7, 3
     j input_j2
 
-# IA: sorteia uma acao de 1 a 4. Se for invalida (sem PP, item usado ou HP cheio),
-# sorteia de novo
+# IA sorteia uma acao, se for invalida sorteia de novo
 vez_da_ia:
     li $v0, 42
     li $a0, 0
     li $a1, 4
     syscall
-    addi $t9, $a0, 1    # converte 0..3 para 1..4
+    addi $t9, $a0, 1  # 0..3 -> 1..4
 
     beq $t9, 1, ia_confirma
     beq $t9, 4, check_item_ia
@@ -440,25 +401,22 @@ vez_da_ia:
 
 check_pp_ia:
     lw $t6, j2_pp
-    blez $t6, vez_da_ia    # sem PP: sorteia de novo
+    blez $t6, vez_da_ia
     subi $t6, $t6, 1
     sw $t6, j2_pp
     j ia_confirma
 
 check_item_ia:
-    beq $s7, 0, vez_da_ia    # item usado: sorteia de novo
-    beq $s0, 100, vez_da_ia    # HP cheio: sorteia de novo
+    beq $s7, 0, vez_da_ia
+    beq $s0, 100, vez_da_ia
     j ia_confirma
 
 ia_confirma:
     sw $t9, escolha_j2
 
-# ============================================================
-# fase_de_resolucao: aplica primeiro defesa e item dos dois jogadores,
-# depois os golpes do J1 e do J2
-# ============================================================
+# primeiro defesa/item dos dois, depois os ataques
 fase_de_resolucao:
-    li $s4, 0    # zera a defesa do turno anterior
+    li $s4, 0
     li $s5, 0
 
     lw $t8, escolha_j1
@@ -466,7 +424,6 @@ fase_de_resolucao:
     beq $t8, 4, j1_set_item
     j check_j2_def_item
 
-# J1 defende: liga $s4, que anula os golpes do J2 neste turno
 j1_set_defesa:
     li $s4, 1
     li $a0, 1
@@ -483,11 +440,10 @@ j1_set_defesa:
     jal espera
     j check_j2_def_item
 
-# J1 usa o item: marca como usado e recupera 30 HP (limite 100)
 j1_set_item:
-    li $s6, 0    # item do J1 usado
-    addi $s1, $s1, 30    # cura 30 HP
-    ble $s1, 100, ok_item_j1    # limita o HP em 100
+    li $s6, 0
+    addi $s1, $s1, 30
+    ble $s1, 100, ok_item_j1  # HP maximo 100
     li $s1, 100
 ok_item_j1:
     li $a0, 1
@@ -503,7 +459,6 @@ ok_item_j1:
     li $a0, 550
     jal espera
 
-# Defesa e item do J2
 check_j2_def_item:
     lw $t9, escolha_j2
     beq $t9, 3, j2_set_defesa
@@ -527,9 +482,9 @@ j2_set_defesa:
     j processa_ataques
 
 j2_set_item:
-    li $s7, 0    # item do J2 usado
-    addi $s0, $s0, 30    # cura 30 HP
-    ble $s0, 100, ok_item_j2    # limita o HP em 100
+    li $s7, 0
+    addi $s0, $s0, 30
+    ble $s0, 100, ok_item_j2
     li $s0, 100
 ok_item_j2:
     li $a0, 2
@@ -545,7 +500,6 @@ ok_item_j2:
     li $a0, 550
     jal espera
 
-# Golpes do J1: 1 = 20 de dano, 2 = 35 de dano
 processa_ataques:
     lw $t8, escolha_j1
     beq $t8, 1, j1_usa_atk1
@@ -559,17 +513,17 @@ j1_usa_atk1:
     li $a3, 0
     jal mostra_log_tela
     lw $t0, j1_especie
-    sll $t0, $t0, 2    # Pokemon * 4 = deslocamento no vetor de words
+    sll $t0, $t0, 2  # indice * 4
     la $t1, vet_anim1
     add $t1, $t1, $t0
-    lw $a1, 0($t1)    # codigo da animacao do golpe
+    lw $a1, 0($t1)
     li $a0, 1
     move $a2, $s0
     move $a3, $s1
     jal anima_acao
-    beq $s5, 1, j1_bloqueado_atk1    # J2 defendendo: sem dano
-    subi $s0, $s0, 20    # 20 de dano no J2
-    bge $s0, 0, j1_atk1_hit    # HP nao fica negativo
+    beq $s5, 1, j1_bloqueado_atk1  # J2 defendendo
+    subi $s0, $s0, 20
+    bge $s0, 0, j1_atk1_hit  # nao deixa HP negativo
     li $s0, 0
 j1_atk1_hit:
     li $a0, 1
@@ -600,8 +554,8 @@ j1_usa_atk2:
     move $a2, $s0
     move $a3, $s1
     jal anima_acao
-    beq $s5, 1, j1_bloqueado_atk2    # J2 defendendo: sem dano
-    subi $s0, $s0, 35    # 35 de dano no J2
+    beq $s5, 1, j1_bloqueado_atk2
+    subi $s0, $s0, 35
     bge $s0, 0, j1_atk2_hit
     li $s0, 0
 j1_atk2_hit:
@@ -618,7 +572,6 @@ j1_atk2_hit:
     jal espera
     j processa_ataques_j2
 
-# J2 estava defendendo: golpe do J1 causa 0 de dano
 j1_bloqueado_atk1:
     li $a0, 1
     lw $a1, j1_especie
@@ -648,8 +601,7 @@ j1_bloqueado_atk2:
     li $a0, 650
     jal espera
 
-# Golpes do J2. Sao executados mesmo que o J1 tenha zerado o HP do J2,
-# o que permite empate
+# J2 ataca mesmo se ja zerou o HP (permite empate)
 processa_ataques_j2:
     lw $t9, escolha_j2
     beq $t9, 1, j2_usa_atk1
@@ -671,8 +623,8 @@ j2_usa_atk1:
     move $a2, $s0
     move $a3, $s1
     jal anima_acao
-    beq $s4, 1, j2_bloqueado_atk1    # J1 defendendo: sem dano
-    subi $s1, $s1, 20    # 20 de dano no J1
+    beq $s4, 1, j2_bloqueado_atk1
+    subi $s1, $s1, 20
     bge $s1, 0, j2_atk1_hit
     li $s1, 0
 j2_atk1_hit:
@@ -704,8 +656,8 @@ j2_usa_atk2:
     move $a2, $s0
     move $a3, $s1
     jal anima_acao
-    beq $s4, 1, j2_bloqueado_atk2    # J1 defendendo: sem dano
-    subi $s1, $s1, 35    # 35 de dano no J1
+    beq $s4, 1, j2_bloqueado_atk2
+    subi $s1, $s1, 35
     bge $s1, 0, j2_atk2_hit
     li $s1, 0
 j2_atk2_hit:
@@ -722,7 +674,6 @@ j2_atk2_hit:
     jal espera
     j finaliza_turno
 
-# J1 estava defendendo: golpe do J2 causa 0 de dano
 j2_bloqueado_atk1:
     li $a0, 2
     lw $a1, j2_especie
@@ -752,7 +703,6 @@ j2_bloqueado_atk2:
     li $a0, 650
     jal espera
 
-# Garante que nenhum HP fique negativo e volta ao laco
 finaliza_turno:
     bge $s0, 0, checa_hp_j1
     li $s0, 0
@@ -762,7 +712,6 @@ checa_hp_j1:
 volta_loop:
     j loop_batalha
 
-# Telas de fim de jogo. Qualquer tecla reinicia (volta ao main)
 vitoria_j1:
     li $a0, 1
     jal desenha_fim_tela
@@ -781,36 +730,29 @@ tela_empate:
     jal espera_qualquer_tecla
     j main
 
-# ============================================================
-# espera: pausa a execucao.
-# Entrada: $a0 = tempo em ms (syscall 32)
-# ============================================================
+# pausa de $a0 ms
 espera:
     li $v0, 32
     syscall
     jr $ra
 
-# ============================================================
-# le_opcao_mmio: le uma tecla pelo teclado MMIO e so aceita numeros no intervalo.
-# Teclas fora do intervalo sao ignoradas (entrada invalida).
-# Entrada: $a0 = minimo, $a1 = maximo | Saida: $v0 = numero digitado
-# ============================================================
+# le tecla pelo MMIO, so aceita numero entre $a0 e $a1. retorna em $v0
 le_opcao_mmio:
-    addi $sp, $sp, -12    # salva $ra, $s0 e $s1 na pilha
+    addi $sp, $sp, -12
     sw $ra, 8($sp)
     sw $s0, 4($sp)
     sw $s1, 0($sp)
     move $s0, $a0
     move $s1, $a1
 lom_loop:
-    lui $t0, 0xFFFF    # $t0 = 0xFFFF0000 (controle do teclado)
+    lui $t0, 0xFFFF  # 0xFFFF0000 = controle do teclado
     lw $t1, 0($t0)
-    andi $t1, $t1, 1    # bit 0 = 1: tem tecla para ler
+    andi $t1, $t1, 1  # bit 0: tem tecla
     beq $t1, $zero, lom_sleep
-    lw $t2, 4($t0)    # 0xFFFF0004: codigo ASCII da tecla
-    subi $t2, $t2, 48    # ASCII para numero ('0' = 48)
-    blt $t2, $s0, lom_loop    # abaixo do minimo: ignora
-    bgt $t2, $s1, lom_loop    # acima do maximo: ignora
+    lw $t2, 4($t0)  # 0xFFFF0004 = tecla (ASCII)
+    subi $t2, $t2, 48  # ASCII -> numero
+    blt $t2, $s0, lom_loop  # fora do intervalo, ignora
+    bgt $t2, $s1, lom_loop
     move $v0, $t2
     lw $s1, 0($sp)
     lw $s0, 4($sp)
@@ -818,11 +760,11 @@ lom_loop:
     addi $sp, $sp, 12
     jr $ra
 lom_sleep:
-    li $a0, 20    # espera 20 ms antes de verificar de novo
+    li $a0, 20
     jal espera
     j lom_loop
 
-# espera_qualquer_tecla: espera uma tecla qualquer pelo MMIO (usada na tela final)
+# espera qualquer tecla (tela final)
 espera_qualquer_tecla:
     addi $sp, $sp, -4
     sw $ra, 0($sp)
@@ -835,15 +777,12 @@ eqt_loop:
     jal espera
     j eqt_loop
 eqt_fim:
-    lw $t2, 4($t0)    # le a tecla para limpar o buffer
+    lw $t2, 4($t0)
     lw $ra, 0($sp)
     addi $sp, $sp, 4
     jr $ra
 
-# ============================================================
-# limpa_tela_cor: pinta a tela inteira com uma cor.
-# Entrada: $a0 = cor
-# ============================================================
+# pinta a tela toda com a cor $a0
 limpa_tela_cor:
     la $t0, tela
     li $t1, 0
@@ -851,10 +790,10 @@ ltc_loop:
     sw $a0, 0($t0)
     addi $t0, $t0, 4
     addi $t1, $t1, 1
-    blt $t1, 16384, ltc_loop    # 128 x 128 = 16384 pixels
+    blt $t1, 16384, ltc_loop
     jr $ra
 
-# desenha_caixa_ui: desenha a caixa de texto da parte de baixo da tela
+# caixa de texto de baixo
 desenha_caixa_ui:
     addi $sp, $sp, -4
     sw $ra, 0($sp)
@@ -876,7 +815,7 @@ desenha_caixa_ui:
     addi $sp, $sp, 4
     jr $ra
 
-# desenha_tela_modo: tela inicial com o titulo e as opcoes de modo de jogo
+# tela inicial (escolha do modo)
 desenha_tela_modo:
     addi $sp, $sp, -4
     sw $ra, 0($sp)
@@ -938,8 +877,7 @@ desenha_tela_modo:
     addi $sp, $sp, 4
     jr $ra
 
-# escolhe_pokemon_tela: lista os Pokemon e le a escolha do jogador.
-# Entrada: $a0 = jogador (1 ou 2) | Saida: $v0 = Pokemon escolhido (0 a 4)
+# lista os pokemon e le a escolha. $a0 = jogador, retorna pokemon (0 a 4)
 escolhe_pokemon_tela:
     addi $sp, $sp, -20
     sw $ra, 16($sp)
@@ -964,8 +902,6 @@ ept_tit:
 
     li $s1, 0
     lw $s2, num_pokemon
-
-# Laco: uma linha da lista por Pokemon (cada linha tem 19 pixels de altura)
 ept_loop:
     beq $s1, $s2, ept_fim_lista
     mul $s3, $s1, 19
@@ -1028,8 +964,7 @@ ept_fim_lista:
     addi $sp, $sp, 20
     jr $ra
 
-# desenha_menu_tela: menu de acoes do jogador.
-# Entrada: $a0 = jogador, $a1 = Pokemon, $a2 = PP, $a3 = codigo de erro (0 = nenhum)
+# menu de acoes. $a0 = jogador, $a1 = pokemon, $a2 = PP, $a3 = erro
 desenha_menu_tela:
     addi $sp, $sp, -24
     sw $ra, 20($sp)
@@ -1166,10 +1101,7 @@ dmt_rodape:
     addi $sp, $sp, 24
     jr $ra
 
-# mostra_log_tela: mostra a acao usada e o resultado.
-# Entrada: $a0 = jogador, $a1 = Pokemon, $a2 = acao (1 a 4),
-#          $a3 = resultado (0 = nenhum, 1 = 20 de dano, 2 = 35 de dano,
-#                3 = defesa, 4 = cura, 5 = bloqueado)
+# mostra a acao usada. $a2 = acao, $a3 = resultado (1/2 dano, 3 defesa, 4 cura, 5 bloqueado)
 mostra_log_tela:
     addi $sp, $sp, -20
     sw $ra, 16($sp)
@@ -1283,8 +1215,7 @@ mlt_fim:
     addi $sp, $sp, 20
     jr $ra
 
-# desenha_fim_tela: mensagem de fim de jogo.
-# Entrada: $a0 = vencedor (1 = J1, 2 = J2 ou IA, 0 = empate)
+# tela final. $a0 = vencedor (0 = empate)
 desenha_fim_tela:
     addi $sp, $sp, -8
     sw $ra, 4($sp)
@@ -1326,10 +1257,7 @@ dft_msg:
     addi $sp, $sp, 8
     jr $ra
 
-# ============================================================
-# desenha_arena: desenha fundo, Pokemon e caixas com nome e HP.
-# Entrada: $a0 = HP do J2, $a1 = HP do J1
-# ============================================================
+# desenha fundo, pokemon e caixas de HP. $a0 = HP J2, $a1 = HP J1
 desenha_arena:
     addi $sp, $sp, -12
     sw $ra, 8($sp)
@@ -1387,8 +1315,7 @@ desenha_arena:
     addi $sp, $sp, 12
     jr $ra
 
-# desenha_info_box: caixa com nome, barra de HP e valor do HP.
-# Entrada: $a0 = x, $a1 = y, $a2 = Pokemon, $a3 = HP, $t0 = jogador (1 ou 2)
+# caixa com nome e barra de HP. $a0,$a1 = x,y  $a2 = pokemon  $a3 = HP  $t0 = jogador
 desenha_info_box:
     addi $sp, $sp, -24
     sw $ra, 20($sp)
@@ -1465,16 +1392,14 @@ dib_tag:
     addi $sp, $sp, 24
     jr $ra
 
-# ============================================================
-# pinta_fundo_arena: pinta o ceu e a grama da arena (linhas 0 a 71)
-# ============================================================
+# ceu e grama
 pinta_fundo_arena:
     la $t0, tela
     li $t1, 0
     li $t2, 0x00D8F0FF
     li $t3, 0x00A8E088
 pfa_loop:
-    blt $t1, 3072, pfa_ceu    # primeiras 24 linhas (24 x 128): ceu
+    blt $t1, 3072, pfa_ceu  # 24 primeiras linhas = ceu
     sw $t3, 0($t0)
     j pfa_prox
 pfa_ceu:
@@ -1482,29 +1407,25 @@ pfa_ceu:
 pfa_prox:
     addi $t0, $t0, 4
     addi $t1, $t1, 1
-    blt $t1, 9216, pfa_loop    # ate a linha 72 (72 x 128)
+    blt $t1, 9216, pfa_loop
     jr $ra
 
-# ============================================================
-# desenha_retangulo: pinta um retangulo com a cor em cor_atual.
-# Pixels fora da tela (fora de 0 a 127) nao sao desenhados.
-# Entrada: $a0 = x, $a1 = y, $a2 = largura, $a3 = altura
-# ============================================================
+# retangulo na cor_atual. $a0,$a1 = x,y  $a2 = largura  $a3 = altura
 desenha_retangulo:
     lw $t9, cor_atual
     li $t0, 0
 dr_linha:
     beq $t0, $a3, dr_fim
     add $t4, $a1, $t0
-    bltz $t4, dr_proxima_linha    # linha fora da tela
+    bltz $t4, dr_proxima_linha
     bge $t4, 128, dr_proxima_linha
     li $t1, 0
 dr_coluna:
     beq $t1, $a2, dr_proxima_linha
     add $t5, $a0, $t1
-    bltz $t5, dr_prox_col    # coluna fora da tela
+    bltz $t5, dr_prox_col
     bge $t5, 128, dr_prox_col
-    sll $t2, $t4, 7    # endereco = tela + (y * 128 + x) * 4
+    sll $t2, $t4, 7  # endereco = tela + (y*128 + x)*4
     add $t2, $t2, $t5
     sll $t2, $t2, 2
     la $t3, tela
@@ -1519,20 +1440,19 @@ dr_proxima_linha:
 dr_fim:
     jr $ra
 
-# desenha_pokemon_1x: desenha o sprite 16x16 em tamanho normal.
-# Entrada: $a0 = x, $a1 = y, $a2 = Pokemon
+# sprite tamanho normal. $a0,$a1 = x,y  $a2 = pokemon
 desenha_pokemon_1x:
     sll $t0, $a2, 2
     la $t1, vet_bitmap
     add $t1, $t1, $t0
-    lw $t7, 0($t1)    # $t7 = endereco do sprite
+    lw $t7, 0($t1)
     li $t0, 0
 dp1_linha:
     li $t1, 0
 dp1_coluna:
-    lb $t2, 0($t7)    # indice da cor do pixel
+    lb $t2, 0($t7)
     addi $t7, $t7, 1
-    beq $t2, 0, dp1_prox    # 0 = transparente
+    beq $t2, 0, dp1_prox  # transparente
     add $t8, $a1, $t0
     bltz $t8, dp1_prox
     bge $t8, 128, dp1_prox
@@ -1542,7 +1462,7 @@ dp1_coluna:
     sll $t2, $t2, 2
     la $t3, paleta
     add $t3, $t3, $t2
-    lw $t4, 0($t3)    # cor = paleta[indice]
+    lw $t4, 0($t3)
     sll $t5, $t8, 7
     add $t5, $t5, $t9
     sll $t5, $t5, 2
@@ -1556,8 +1476,7 @@ dp1_prox:
     blt $t0, 16, dp1_linha
     jr $ra
 
-# desenha_pokemon_2x: desenha o sprite ampliado (cada pixel vira um bloco 2x2).
-# Entrada: $a0 = x, $a1 = y, $a2 = Pokemon
+# sprite ampliado, cada pixel vira 2x2
 desenha_pokemon_2x:
     addi $sp, $sp, -16
     sw $ra, 12($sp)
@@ -1594,9 +1513,9 @@ dp2_coluna:
     sll $t5, $t5, 2
     la $t6, tela
     add $t5, $t5, $t6
-    sw $t4, 0($t5)    # pinta o bloco 2x2:
+    sw $t4, 0($t5)
     sw $t4, 4($t5)
-    sw $t4, 512($t5)    # linha de baixo (+128 pixels * 4 bytes)
+    sw $t4, 512($t5)  # linha de baixo (+128*4)
     sw $t4, 516($t5)
 dp2_prox:
     addi $t1, $t1, 1
@@ -1610,8 +1529,7 @@ dp2_prox:
     addi $sp, $sp, 16
     jr $ra
 
-# desenha_barra_bitmap: barra de HP com 44 pixels de largura maxima.
-# Entrada: $a0 = x, $a1 = y, $a2 = HP
+# barra de HP. $a2 = HP
 desenha_barra_bitmap:
     addi $sp, $sp, -16
     sw $ra, 12($sp)
@@ -1639,16 +1557,16 @@ desenha_barra_bitmap:
     jal desenha_retangulo
 
     li $t0, 44
-    mul $t1, $s2, $t0    # largura = (HP * 44 + 99) / 100
+    mul $t1, $s2, $t0  # largura = HP*44/100 arredondado pra cima
     addi $t1, $t1, 99
     li $t0, 100
     div $t1, $t0
     mflo $t1
 
     li $t2, 0x0040C040
-    bgt $s2, 50, dbb_cor_ok    # verde se HP > 50
+    bgt $s2, 50, dbb_cor_ok  # verde > 50, amarelo > 20, senao vermelho
     li $t2, 0x00E8C020
-    bgt $s2, 20, dbb_cor_ok    # amarelo se HP > 20, senao vermelho
+    bgt $s2, 20, dbb_cor_ok
     li $t2, 0x00E04040
 dbb_cor_ok:
     sw $t2, cor_atual
@@ -1665,25 +1583,24 @@ dbb_cor_ok:
     addi $sp, $sp, 16
     jr $ra
 
-# char_para_indice: converte um caractere ASCII para o indice na fonte.
-# Entrada: $a0 = caractere | Saida: $v0 = indice (-1 se nao existir na fonte)
+# ASCII -> indice na fonte (-1 se nao tiver)
 char_para_indice:
     move $t0, $a0
     blt $t0, 97, cpi_not_low
     bgt $t0, 122, cpi_not_low
-    subi $t0, $t0, 32    # minuscula para maiuscula
+    subi $t0, $t0, 32  # minuscula -> maiuscula
 cpi_not_low:
     blt $t0, 48, cpi_simb
     bgt $t0, 57, cpi_letra
-    subi $v0, $t0, 48    # '0'..'9' -> 0..9
+    subi $v0, $t0, 48
     jr $ra
 cpi_letra:
     blt $t0, 65, cpi_simb
     bgt $t0, 90, cpi_simb
-    subi $v0, $t0, 55    # 'A'..'Z' -> 10..35
+    subi $v0, $t0, 55
     jr $ra
 cpi_simb:
-    li $v0, 36    # simbolos: indices 36 a 44
+    li $v0, 36
     beq $t0, 45, cpi_ret
     li $v0, 37
     beq $t0, 58, cpi_ret
@@ -1705,8 +1622,7 @@ cpi_simb:
 cpi_ret:
     jr $ra
 
-# desenha_char: desenha um caractere 3x5 com a cor em cor_atual.
-# Entrada: $a0 = x, $a1 = y, $a2 = caractere
+# desenha um caractere. $a0,$a1 = x,y  $a2 = caractere
 desenha_char:
     addi $sp, $sp, -16
     sw $ra, 12($sp)
@@ -1719,7 +1635,7 @@ desenha_char:
     jal char_para_indice
     bltz $v0, dc_fim
 
-    mul $t0, $v0, 5    # 5 bytes por caractere na fonte
+    mul $t0, $v0, 5  # 5 bytes por caractere
     la $s2, fonte
     add $s2, $s2, $t0
     lw $t9, cor_atual
@@ -1732,7 +1648,7 @@ dc_linha:
     bltz $t4, dc_prox_lin
     bge $t4, 128, dc_prox_lin
 
-    andi $t2, $t1, 4    # bit 2: coluna da esquerda
+    andi $t2, $t1, 4
     beq $t2, 0, dc_c1
     move $t5, $s0
     bltz $t5, dc_c1
@@ -1744,7 +1660,7 @@ dc_linha:
     add $t6, $t6, $t7
     sw $t9, 0($t6)
 dc_c1:
-    andi $t2, $t1, 2    # bit 1: coluna do meio
+    andi $t2, $t1, 2
     beq $t2, 0, dc_c2
     addi $t5, $s0, 1
     bltz $t5, dc_c2
@@ -1756,7 +1672,7 @@ dc_c1:
     add $t6, $t6, $t7
     sw $t9, 0($t6)
 dc_c2:
-    andi $t2, $t1, 1    # bit 0: coluna da direita
+    andi $t2, $t1, 1
     beq $t2, 0, dc_prox_lin
     addi $t5, $s0, 2
     bltz $t5, dc_prox_lin
@@ -1778,8 +1694,7 @@ dc_fim:
     addi $sp, $sp, 16
     jr $ra
 
-# desenha_char_2x: desenha um caractere ampliado (cada pixel vira um bloco 2x2).
-# Entrada: $a0 = x, $a1 = y, $a2 = caractere
+# caractere ampliado
 desenha_char_2x:
     addi $sp, $sp, -20
     sw $ra, 16($sp)
@@ -1839,8 +1754,7 @@ dc2_fim:
     addi $sp, $sp, 20
     jr $ra
 
-# desenha_texto: desenha uma string terminada em 0.
-# Entrada: $a0 = x, $a1 = y, $a2 = endereco da string | Saida: $v0 = x apos o texto
+# desenha string. $a2 = endereco, retorna x final em $v0
 desenha_texto:
     addi $sp, $sp, -16
     sw $ra, 12($sp)
@@ -1852,12 +1766,12 @@ desenha_texto:
     move $s2, $a2
 dt_loop:
     lbu $t0, 0($s2)
-    beq $t0, 0, dt_fim    # fim da string
+    beq $t0, 0, dt_fim
     move $a0, $s0
     move $a1, $s1
     move $a2, $t0
     jal desenha_char
-    addi $s0, $s0, 4    # proximo caractere: 3 pixels + 1 de espaco
+    addi $s0, $s0, 4
     addi $s2, $s2, 1
     j dt_loop
 dt_fim:
@@ -1869,8 +1783,7 @@ dt_fim:
     addi $sp, $sp, 16
     jr $ra
 
-# desenha_texto_2x: igual a desenha_texto, com letras ampliadas.
-# Entrada: $a0 = x, $a1 = y, $a2 = endereco da string | Saida: $v0 = x apos o texto
+# string ampliada
 desenha_texto_2x:
     addi $sp, $sp, -16
     sw $ra, 12($sp)
@@ -1899,8 +1812,7 @@ dt2_fim:
     addi $sp, $sp, 16
     jr $ra
 
-# desenha_num: desenha um numero de 0 a 999, separando centena, dezena e unidade.
-# Entrada: $a0 = x, $a1 = y, $a2 = numero | Saida: $v0 = x apos o numero
+# desenha numero de 0 a 999. $a2 = numero, retorna x final em $v0
 desenha_num:
     addi $sp, $sp, -20
     sw $ra, 16($sp)
@@ -1913,11 +1825,11 @@ desenha_num:
     move $s2, $a2
     li $s3, 0
 
-    blt $s2, 100, dn_dez    # menor que 100: sem centena
+    blt $s2, 100, dn_dez
     li $t0, 100
     div $s2, $t0
     mflo $t1
-    mfhi $s2    # resto continua para dezena e unidade
+    mfhi $s2
     move $a0, $s0
     move $a1, $s1
     addi $a2, $t1, 48
@@ -1932,7 +1844,7 @@ dn_dez_ok:
     li $t0, 10
     div $s2, $t0
     mflo $t1
-    mfhi $s2    # resto = unidade
+    mfhi $s2
     move $a0, $s0
     move $a1, $s1
     addi $a2, $t1, 48
@@ -1942,7 +1854,7 @@ dn_dez_ok:
 dn_uni:
     move $a0, $s0
     move $a1, $s1
-    addi $a2, $s2, 48    # digito para ASCII
+    addi $a2, $s2, 48
     jal desenha_char
     addi $s0, $s0, 4
 
@@ -1955,9 +1867,6 @@ dn_uni:
     addi $sp, $sp, 20
     jr $ra
 
-# ============================================================
-# zera_offsets: volta os sprites para a posicao normal
-# ============================================================
 zera_offsets:
     sw $zero, off_j1_x
     sw $zero, off_j1_y
@@ -1965,8 +1874,7 @@ zera_offsets:
     sw $zero, off_j2_y
     jr $ra
 
-# anima_dano: faz o Pokemon atingido tremer (4 quadros, deslocamento de +4 e -4).
-# Entrada: $a0 = jogador atingido, $a1 = HP do J2, $a2 = HP do J1
+# pokemon atingido treme. $a0 = jogador atingido
 anima_dano:
     addi $sp, $sp, -20
     sw $ra, 16($sp)
@@ -1981,7 +1889,7 @@ anima_dano:
     li $s3, 0
 ad_loop:
     beq $s3, 4, ad_fim
-    andi $t0, $s3, 1    # quadro par: +4, impar: -4
+    andi $t0, $s3, 1  # alterna +4 / -4
     li $t1, 4
     beq $t0, 0, ad_aplica
     li $t1, -4
@@ -2013,16 +1921,9 @@ ad_fim:
     addi $sp, $sp, 20
     jr $ra
 
-# ============================================================
-# anima_acao: executa a animacao de uma acao.
-# Entrada: $a0 = jogador que age, $a1 = animacao
-#   (1 choque, 2 cauda, 3 investida, 4 mordida, 5 arranhao,
-#    6 brasas, 7 jato, 8 chicote, 9 defesa, 10 cura),
-#   $a2 = HP do J2, $a3 = HP do J1
-# Cada animacao redesenha a arena a cada quadro e desenha o efeito por cima.
-# ============================================================
+# animacoes. $a0 = quem age, $a1 = qual (1-8 golpes, 9 defesa, 10 cura)
 anima_acao:
-    addi $sp, $sp, -36    # salva $ra e $s0-$s7 na pilha
+    addi $sp, $sp, -36
     sw $ra, 32($sp)
     sw $s0, 28($sp)
     sw $s1, 24($sp)
@@ -2037,7 +1938,7 @@ anima_acao:
     sw $a2, anim_hp2
     sw $a3, anim_hp1
 
-    beq $a0, 1, aa_atk1    # define origem e alvo conforme quem age
+    beq $a0, 1, aa_atk1
     li $t0, 82
     sw $t0, anim_ox
     li $t0, 10
@@ -2058,7 +1959,6 @@ aa_atk1:
     li $t0, 10
     sw $t0, anim_ty
 
-# Desvia para a animacao escolhida
 aa_despacho:
     beq $a1, 1, anim_choque
     beq $a1, 2, anim_cauda
@@ -2072,7 +1972,6 @@ aa_despacho:
     beq $a1, 10, anim_cura
     j aa_fim
 
-# Choque do trovao: raio em zigue-zague sobre o alvo e faiscas
 anim_choque:
     li $s0, 0
 ac_frame:
@@ -2141,7 +2040,6 @@ ac_prox:
     addi $s0, $s0, 1
     j ac_frame
 
-# Cauda de ferro: golpes em linha sobre o alvo
 anim_cauda:
     li $s0, 0
 acf_frame:
@@ -2213,7 +2111,6 @@ acf_prox:
     addi $s0, $s0, 1
     j acf_frame
 
-# Investida: o atacante avanca ate o alvo e volta
 anim_investida:
     li $s0, 1
 ain_ida:
@@ -2276,7 +2173,6 @@ ain_v_draw:
     subi $s0, $s0, 1
     j ain_volta
 
-# Mordida: dentes se fechando sobre o alvo
 anim_mordida:
     li $s0, 0
 am_frame:
@@ -2343,7 +2239,6 @@ am_prox:
     addi $s0, $s0, 1
     j am_frame
 
-# Arranhao: riscos diagonais sobre o alvo
 anim_arranhao:
     li $s0, 0
 aar_frame:
@@ -2397,7 +2292,6 @@ aar_prox:
     addi $s0, $s0, 1
     j aar_frame
 
-# Brasas: bolas de fogo indo ate o alvo e explosao
 anim_brasas:
     li $s0, 0
 ab_frame:
@@ -2496,7 +2390,6 @@ ab_prox:
     addi $s0, $s0, 1
     j ab_frame
 
-# Jato de agua: jato saindo do atacante ate o alvo e respingos
 anim_jato:
     li $s0, 1
 aj_frame:
@@ -2583,7 +2476,6 @@ aj_prox:
     addi $s0, $s0, 1
     j aj_frame
 
-# Chicote de vinha: vinha em onda ate o alvo
 anim_chicote:
     li $s0, 1
 ach_frame:
@@ -2658,7 +2550,6 @@ ach_prox:
     addi $s0, $s0, 1
     j ach_frame
 
-# Defesa: moldura piscando em volta de quem defende
 anim_defesa:
     li $s0, 0
 adf_frame:
@@ -2702,7 +2593,6 @@ adf_cor_ok:
     addi $s0, $s0, 1
     j adf_frame
 
-# Cura: cruzes verdes subindo sobre quem usou o item
 anim_cura:
     li $s0, 0
 acu_frame:
@@ -2758,7 +2648,6 @@ acu_frame:
     addi $s0, $s0, 1
     j acu_frame
 
-# Fim da animacao: redesenha a arena e restaura os registradores
 aa_fim:
     jal zera_offsets
     lw $a0, anim_hp2
